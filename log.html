@@ -38,6 +38,7 @@
     <button type="button" role="tab" data-t="Research log" id="t-research">Reading and research</button>
     <button type="button" role="tab" data-t="AI-use log" id="t-ai">AI use</button>
     <button type="button" role="tab" data-t="Meeting note" id="t-meet">Meetings and decisions</button>
+    <button type="button" role="tab" data-t="Other" id="t-other">Other</button>
   </div>
   <div class="toolbar">
     <input type="search" id="q" placeholder="Search the log" aria-label="Search the log">
@@ -56,10 +57,12 @@
   try { tab = localStorage.getItem("log-tab") || tab; } catch (e) {}
   if (location.hash === "#ai") tab = "AI-use log";
   if (location.hash === "#meetings") tab = "Meeting note";
+  if (location.hash === "#other") tab = "Other";
   var EMPTY = {
     "Research log": "No reading or research entries yet. Add one through the Thesis log form.",
     "AI-use log": "No AI-use entries yet. Each entry records the tool, what it was used for, and how the output was checked.",
-    "Meeting note": "No meeting notes yet. Advisor meetings and their decisions will be listed here and on the timeline."
+    "Meeting note": "No meeting notes yet. Advisor meetings and their decisions will be listed here and on the timeline.",
+    "Other": "No other entries yet. Anything logged as Other in the Thesis log form appears here."
   };
 
   function fields(e) {

@@ -119,7 +119,8 @@ function createThesisLog() {
     typeItem.createChoice('Research log', pResearch),
     typeItem.createChoice('AI-use log', pAI),
     typeItem.createChoice('Library item', pLibrary),
-    typeItem.createChoice('Meeting note', pMeeting)
+    typeItem.createChoice('Meeting note', pMeeting),
+    typeItem.createChoice('Other', FormApp.PageNavigationType.SUBMIT)
   ]);
 
   var ss = SpreadsheetApp.create('Thesis log (responses)');

@@ -314,7 +314,7 @@
       var layer = null;
       if (e.type === "Timeline event") layer = COLOR[e.layer] ? e.layer : "Thesis milestones";
       else if (e.type === "Meeting note") layer = "Meetings";
-      else if (e.type === "Research log" || e.type === "AI-use log") layer = "Log";
+      else if (e.type === "Research log" || e.type === "AI-use log" || e.type === "Other") layer = "Log";
       else return;
       var a = +e.date, bEnd = e.end ? +e.end : a, point = !e.end || +e.end === a;
       items.push({ e: e, layer: layer, title: e.title, a: a, b: point ? a : bEnd + DAY - 1, da: e.date, db: e.end, point: point, past: (point ? a : bEnd) < now });
