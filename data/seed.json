@@ -1016,6 +1016,47 @@
    "precision": "month",
    "notes": "Harvard University, Government department · Cambridge, MA, USA",
    "link": "https://mollyburhans.com/speaking_engagements/the-catholic-church-and-meta-state-governance/"
+  },
+  {
+   "type": "Timeline event",
+   "layer": "Talks and events",
+   "title": "Satellites for Peace: An Idea Whose Time Has Come (participant)",
+   "date": "2026-06-23",
+   "end": "2026-06-25",
+   "notes": "Workshop, Pontifical Academy of Social Sciences · Casina Pio IV, Vatican City",
+   "link": "https://www.pass.va/en/events/2026/satellites.html"
+  },
+  {
+   "type": "Timeline event",
+   "layer": "Talks and events",
+   "title": "Talk at the Laudato Si' Action Platform 5th anniversary",
+   "date": "2026-11-06",
+   "notes": "Laudato Si' Action Platform, Dicastery for Promoting Integral Human Development · Rome",
+   "link": "https://www.humandevelopment.va/en/news/2026/laudato-si-action-platform-anniversary.html"
+  },
+  {
+   "type": "Timeline event",
+   "layer": "Talks and events",
+   "title": "Teale Lecture: The Geography of Hope: Unlocking Property for Planetary Stewardship",
+   "date": "2026-11-12",
+   "notes": "UConn Edwin Way Teale Lecture Series · Dodd Center for Human Rights, Konover Auditorium, Storrs, CT · 4–5 pm",
+   "link": "https://environment.institute.uconn.edu/teale-lecture-series/"
+  },
+  {
+   "type": "Timeline event",
+   "layer": "Talks and events",
+   "title": "Class lecture, UConn geography department",
+   "date": "2026-11-01",
+   "precision": "month",
+   "notes": "University of Connecticut · Storrs, CT · Exact date to confirm (likely the same visit as the Teale Lecture)."
+  },
+  {
+   "type": "Timeline event",
+   "layer": "Talks and events",
+   "title": "GIS4Peace: private roundtable talk",
+   "date": "2026-12-01",
+   "notes": "GIS4Peace · Assisi, Italy · Event date from press coverage; roundtable time to confirm.",
+   "link": "https://www.teamdev.it/en/2026/11/18/gis4peace-assisi-1-december/"
   }
  ]
 }
