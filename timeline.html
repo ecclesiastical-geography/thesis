@@ -55,6 +55,7 @@
     <button type="button" data-preset="now" id="p-now">This semester</button>
     <button type="button" data-preset="lic" id="p-lic">Licentiate 2026–28</button>
     <button type="button" data-preset="all" id="p-all">Everything 2026–31</button>
+    <button type="button" data-preset="career" id="p-career">Talks since 2016</button>
     <span class="sp"></span>
     <button type="button" id="zout" aria-label="Zoom out">−</button>
     <button type="button" id="zin" aria-label="Zoom in">+</button>
@@ -76,15 +77,16 @@
   var LAYERS = [
     ["Courses", "#6f93b8"], ["Thesis milestones", "#d4dee8"], ["Meetings", "#7fbfae"],
     ["Agreements and data", "#a99bd1"], ["Conferences", "#e09f7a"], ["Deadlines", "#e2c06c"],
-    ["Achievements", "#9cc6e4"], ["Doctorate", "#8a96a3"], ["Log", "#5e6b78"]
+    ["Achievements", "#9cc6e4"], ["Talks and events", "#c7a3b8"], ["Doctorate", "#8a96a3"], ["Log", "#5e6b78"]
   ];
   var COLOR = {}; LAYERS.forEach(function (l) { COLOR[l[0]] = l[1]; });
-  var DAY = 864e5, MIN_SPAN = 21 * DAY, MAX_SPAN = 7 * 365 * DAY;
-  var DOMAIN = [new Date(2026, 0, 1).getTime(), new Date(2031, 11, 31).getTime()];
+  var DAY = 864e5, MIN_SPAN = 21 * DAY, MAX_SPAN = 17 * 365 * DAY;
+  var DOMAIN = [new Date(2016, 0, 1).getTime(), new Date(2031, 11, 31).getTime()];
   var PRESETS = {
     now: [new Date(2026, 8, 1), new Date(2027, 2, 31)],
     lic: [new Date(2026, 0, 1), new Date(2028, 6, 1)],
-    all: [new Date(2026, 0, 1), new Date(2031, 11, 31)]
+    all: [new Date(2026, 0, 1), new Date(2031, 11, 31)],
+    career: [new Date(2016, 0, 1), new Date(2027, 0, 1)]
   };
   var view = { a: +PRESETS.lic[0], b: +PRESETS.lic[1] };
   var on = {}; LAYERS.forEach(function (l) { on[l[0]] = true; });
@@ -155,15 +157,16 @@
     lanes.forEach(function (l) {
       var its = items.filter(function (it) { return it.layer === l[0]; }).sort(function (p, q) { return p.a - q.a; });
       var rowsEnd = [];
+      var dense = (l[0] === "Talks and events" || l[0] === "Log") && (view.b - view.a) > 2.5 * 365 * DAY;
       var placed = its.map(function (it) {
         var px0 = sx(it.a), px1 = Math.max(sx(it.b), px0 + (it.point ? 0 : 3));
-        var lw = Math.min(it.title.length * 6.4 + 16, 360);
+        var lw = dense ? 8 : Math.min(it.title.length * 6.4 + 16, 360);
         var inside = !it.point && (px1 - px0) > lw;
         var ext = inside ? px1 : Math.max(px1, px0 + (it.point ? 10 : 0)) + lw;
         if (ext < x0 || px0 > x1 + 4) return null;
         var r = 0; while (rowsEnd[r] !== undefined && rowsEnd[r] > px0 - 4) r++;
         rowsEnd[r] = ext;
-        return { it: it, r: r, px0: px0, px1: px1, inside: inside };
+        return { it: it, r: r, px0: px0, px1: px1, inside: inside, dense: dense };
       }).filter(Boolean);
       var rows = Math.max(1, rowsEnd.length);
       var top = y + (narrow ? 16 : 0);
@@ -189,12 +192,13 @@
       else svg.appendChild(s("text", { x: 12, y: lg.y + 16, class: "lane-label" }, lg.l[0]));
       lg.placed.forEach(function (p) {
         var it = p.it, cy = lg.top + p.r * ROW_H, col = COLOR[it.layer];
-        var grp = s("g", { class: "item" + (it.past ? " past" : "") + (selected === it ? " sel" : ""), tabindex: "0", role: "button", "aria-label": it.title + ", " + T.fmtRange(it.da, it.db) });
+        var grp = s("g", { class: "item" + (it.past ? " past" : "") + (selected === it ? " sel" : ""), tabindex: "0", role: "button", "aria-label": it.title + ", " + when(it) });
         if (it.point) {
-          var cx = p.px0, r = it.layer === "Log" ? 4 : 6.5;
-          if (it.layer === "Log") grp.appendChild(s("circle", { cx: cx, cy: cy + 10, r: r, fill: col, class: "bar" }));
+          var cx = p.px0, r = (it.layer === "Log" || it.layer === "Talks and events") ? 4.5 : 6.5;
+          if (it.layer === "Log" || it.layer === "Talks and events") grp.appendChild(s("circle", { cx: cx, cy: cy + 10, r: r, fill: col, class: "bar" }));
           else grp.appendChild(s("path", { d: "M" + cx + " " + (cy + 10 - r) + "l" + r + " " + r + "l" + (-r) + " " + r + "l" + (-r) + " " + (-r) + "z", fill: col, class: "bar" }));
-          grp.appendChild(s("text", { x: cx + r + 6, y: cy + 14, class: "lbl" }, it.title));
+          if (!p.dense) grp.appendChild(s("text", { x: cx + r + 6, y: cy + 14, class: "lbl" }, it.title));
+          else grp.appendChild(s("title", {}, it.title));
         } else {
           grp.appendChild(s("rect", { x: p.px0, y: cy + 2, width: Math.max(3, p.px1 - p.px0), height: ROW_H - 8, rx: 2, fill: col, "fill-opacity": .78, class: "bar" }));
           var lbl = s("text", { x: p.inside ? p.px0 + 7 : p.px1 + 6, y: cy + 14, class: "lbl" }, it.title);
@@ -218,19 +222,23 @@
     });
   }
 
+  function when(it) { return it.e.precision === "month" ? T.fmtMonth(it.da) : T.fmtRange(it.da, it.db); }
   function select(it) {
     selected = it; render();
     var d = document.getElementById("detail"); d.textContent = "";
     var meta = el("div", { class: "meta" }, [
       el("span", { class: "pill", style: "color:" + COLOR[it.layer], text: it.layer }),
-      el("span", { class: "mono", text: T.fmtRange(it.da, it.db) })
+      el("span", { class: "mono", text: when(it) })
     ]);
     d.appendChild(meta);
     d.appendChild(el("h3", { text: it.title }));
     var e = it.e;
     [e.notes, e.focus && ("Focus: " + e.focus), e.decisions && ("Decisions: " + e.decisions), e.next && ("Next steps: " + e.next), e.attendees && ("Attendees: " + e.attendees)]
       .filter(Boolean).forEach(function (t) { d.appendChild(el("p", { text: t })); });
-    var u = T.safeUrl(e.link); if (u) d.appendChild(el("p", {}, [el("a", { href: u, target: "_blank", rel: "noopener", text: "Open link ↗" })]));
+    var links = el("p", { class: "meta" });
+    var u = T.safeUrl(e.link); if (u) links.appendChild(el("a", { href: u, target: "_blank", rel: "noopener", text: /mollyburhans\.com/.test(u) ? "More information ↗" : "Open link ↗" }));
+    var w = T.safeUrl(e.watch); if (w) links.appendChild(el("a", { href: w, target: "_blank", rel: "noopener", text: "Watch ↗" }));
+    if (links.childNodes.length) d.appendChild(links);
   }
 
   function drawDeadlines() {

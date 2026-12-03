@@ -124,10 +124,61 @@ function createThesisLog() {
 
   var ss = SpreadsheetApp.create('Thesis log (responses)');
   ss.setSpreadsheetLocale('en_US');
+  PropertiesService.getScriptProperties().setProperty('SHEET_ID', ss.getId());
   form.setDestination(FormApp.DestinationType.SPREADSHEET, ss.getId());
 
   Logger.log('Form (to fill in): ' + form.getPublishedUrl());
   Logger.log('Form (to edit): ' + form.getEditUrl());
   Logger.log('Sheet: ' + ss.getUrl());
   Logger.log('Next: in the Sheet, File > Share > Publish to web, choose the "Form Responses 1" tab and "Comma-separated values (.csv)", click Publish, and send the link to Claude.');
+}
+
+
+/* ------------------------------------------------------------------
+ * Optional: Google Calendar on the timeline.
+ *
+ * Copies only the events you choose into a "Calendar" tab of the Thesis log Sheet:
+ *   - every event on a calendar named "Thesis" (create one in Google Calendar if you like), and
+ *   - any event on your main calendar with #thesis in its title or description.
+ * Only the title, dates, location and timeline layer are copied, never the description.
+ * Put "Layer: Conferences" (or another layer name) in an event's description to choose its layer;
+ * otherwise it goes on the Meetings layer.
+ *
+ * Run installCalendarSync once (in this same script project, after createThesisLog).
+ * It syncs now and then every morning. Then publish the "Calendar" tab to the web as CSV
+ * and send that link to Claude.
+ * ------------------------------------------------------------------ */
+var LAYER_NAMES = LAYERS.concat(['Talks and events']);
+
+function syncCalendar() {
+  var id = PropertiesService.getScriptProperties().getProperty('SHEET_ID');
+  if (!id) throw new Error('Run createThesisLog first, in this same script project.');
+  var ss = SpreadsheetApp.openById(id);
+  var sh = ss.getSheetByName('Calendar') || ss.insertSheet('Calendar');
+  var start = new Date(2026, 0, 1), end = new Date(2031, 11, 31);
+  var events = [];
+  CalendarApp.getCalendarsByName('Thesis').forEach(function (cal) { events = events.concat(cal.getEvents(start, end)); });
+  CalendarApp.getDefaultCalendar().getEvents(start, end, { search: '#thesis' }).forEach(function (ev) { events.push(ev); });
+  var seen = {}, tz = Session.getScriptTimeZone();
+  var rows = [['Entry type', 'Title', 'Date', 'End date', 'Timeline layer', 'Notes', 'Link']];
+  events.forEach(function (ev) {
+    var key = ev.getId() + ev.getStartTime().getTime();
+    if (seen[key]) return; seen[key] = 1;
+    var desc = ev.getDescription() || '';
+    var m = desc.match(/Layer:\s*([^\n<]+)/i);
+    var layer = m && LAYER_NAMES.indexOf(m[1].trim()) !== -1 ? m[1].trim() : 'Meetings';
+    var s = ev.isAllDayEvent() ? ev.getAllDayStartDate() : ev.getStartTime();
+    var e = ev.isAllDayEvent() ? new Date(ev.getAllDayEndDate().getTime() - 864e5) : ev.getEndTime();
+    var sd = Utilities.formatDate(s, tz, 'yyyy-MM-dd'), ed = Utilities.formatDate(e, tz, 'yyyy-MM-dd');
+    rows.push(['Timeline event', ev.getTitle().replace(/#thesis/gi, '').trim(), sd, ed === sd ? '' : ed, layer, ev.getLocation() || '', '']);
+  });
+  sh.clearContents();
+  sh.getRange(1, 1, rows.length, rows[0].length).setValues(rows);
+}
+
+function installCalendarSync() {
+  ScriptApp.getProjectTriggers().forEach(function (t) { if (t.getHandlerFunction() === 'syncCalendar') ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('syncCalendar').timeBased().everyDays(1).atHour(6).create();
+  syncCalendar();
+  Logger.log('Calendar sync installed. Now publish the "Calendar" tab as CSV (File > Share > Publish to web) and send the link to Claude.');
 }

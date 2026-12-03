@@ -3,5 +3,7 @@
 // Leave empty to show only the starting entries in data/seed.json.
 window.THESIS_CONFIG = {
   sheetCsvUrl: "",
+  // The published CSV link of the "Calendar" tab (filled by the calendar sync script). Optional.
+  calendarCsvUrl: "",
   advisorName: "Sr Helen"
 };

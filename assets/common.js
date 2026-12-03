@@ -14,7 +14,7 @@
     locator: "Volume, issue and pages", doi: "DOI", desc: "Description in brackets",
     ties: "Ties into thesis sections", tiesNote: "How it ties in",
     attendees: "Attendees", decisions: "Decisions", next: "Next steps",
-    timestamp: "Timestamp"
+    timestamp: "Timestamp", precision: "Date precision", watch: "Watch link"
   };
 
   var SECTIONS = [
@@ -98,14 +98,18 @@
     var seedP = fetch(seedUrl).then(function (r) { return r.json(); })
       .then(function (j) { return j.entries.map(function (x) { return normalize(x, "seed"); }); })
       .catch(function () { return []; });
-    var sheetP = cfg.sheetCsvUrl
-      ? fetch(cfg.sheetCsvUrl, { cache: "no-store" })
-          .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
-          .then(function (t) { return { entries: rowsToEntries(parseCSV(t)), ok: true }; })
-          .catch(function () { return { entries: [], ok: false }; })
-      : Promise.resolve({ entries: [], ok: null });
-    return Promise.all([seedP, sheetP]).then(function (res) {
-      return { entries: res[0].concat(res[1].entries), sheetOk: res[1].ok };
+    function csv(url) {
+      return url
+        ? fetch(url, { cache: "no-store" })
+            .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+            .then(function (t) { return { entries: rowsToEntries(parseCSV(t)), ok: true }; })
+            .catch(function () { return { entries: [], ok: false }; })
+        : Promise.resolve({ entries: [], ok: null });
+    }
+    // Form responses, plus the "Calendar" tab that the calendar sync script fills.
+    return Promise.all([seedP, csv(cfg.sheetCsvUrl), csv(cfg.calendarCsvUrl)]).then(function (res) {
+      var ok = res[1].ok === false || res[2].ok === false ? false : (res[1].ok || res[2].ok);
+      return { entries: res[0].concat(res[1].entries, res[2].entries), sheetOk: ok };
     });
   }
 
