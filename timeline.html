@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Thesis Timeline</title>
+<meta name="data-base" content="">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Source+Sans+3:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .deadlines { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+  .dl { display: flex; gap: 10px; align-items: baseline; padding: 8px 12px; border: 1px solid rgba(226,192,108,.45); border-radius: 3px; background: rgba(226,192,108,.07); font-size: 13px; }
+  .dl b { font-family: var(--mono); font-weight: 500; color: var(--gold); font-size: 12px; white-space: nowrap; }
+  .layers { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+  .stage { position: relative; overflow: hidden; border: 1px solid var(--line-soft); border-radius: 4px; background: rgba(2,6,10,.45); touch-action: pan-y; cursor: grab; user-select: none; }
+  .stage.dragging { cursor: grabbing; }
+  .stage::before { content: ""; position: absolute; inset: 0; background: url("assets/dioceses.jpg") right center / 55% auto no-repeat; opacity: .18; pointer-events: none; }
+  svg.tl { display: block; width: 100%; position: relative; }
+  svg.tl text { font-family: var(--body); }
+  .lane-label { font: 500 10.5px var(--mono); letter-spacing: .1em; text-transform: uppercase; fill: var(--faint); }
+  .tick { stroke: var(--line-soft); }
+  .tick-major { stroke: var(--line); }
+  .tick-label { font: 11px var(--mono); fill: var(--muted); }
+  .today-line { stroke: var(--ice); stroke-width: 1.5; }
+  .today-label { font: 500 10px var(--mono); fill: var(--ice); letter-spacing: .08em; }
+  .item { cursor: pointer; }
+  .item .lbl { font-size: 12px; fill: var(--text); pointer-events: none; }
+  .item.past .bar { opacity: .5; }
+  .item.past .lbl { fill: var(--muted); }
+  .item:hover .bar, .item.sel .bar { stroke: #fff; stroke-width: 1.5; }
+  .item:focus { outline: none; }
+  .item:focus-visible .bar { stroke: var(--ice); stroke-width: 2; }
+  .hint { font-size: 12px; color: var(--faint); margin: 6px 0 0; }
+  .detail { margin-top: 12px; padding: 14px 16px; min-height: 64px; }
+  .detail h3 { font-family: var(--display); font-weight: 600; font-size: 22px; margin: 4px 0 6px; line-height: 1.15; }
+  .detail p { margin: 6px 0 0; max-width: 70ch; }
+  .detail .meta { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; }
+</style>
+</head>
+<body>
+<header class="wbar">
+  <div class="brand">
+    <img class="logo" src="assets/logo-light.png" alt="">
+    <div>
+      <p class="eyebrow">Ecclesiastical geography · Licentiate and doctorate</p>
+      <h1 class="wt">Research timeline</h1>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div id="deadlines" class="deadlines" aria-live="polite"></div>
+  <div class="toolbar" role="group" aria-label="Zoom">
+    <button type="button" data-preset="now" id="p-now">This semester</button>
+    <button type="button" data-preset="lic" id="p-lic">Licentiate 2026–28</button>
+    <button type="button" data-preset="all" id="p-all">Everything 2026–31</button>
+    <span class="sp"></span>
+    <button type="button" id="zout" aria-label="Zoom out">−</button>
+    <button type="button" id="zin" aria-label="Zoom in">+</button>
+    <button type="button" id="left" aria-label="Earlier">←</button>
+    <button type="button" id="right" aria-label="Later">→</button>
+  </div>
+  <div id="layers" class="layers" role="group" aria-label="Layers"></div>
+  <div id="stage" class="stage"><svg id="tl" class="tl" role="img" aria-label="Timeline of thesis work by layer"></svg></div>
+  <p class="hint">Drag to move along time. Ctrl or ⌘ + scroll, a pinch, or the + and − buttons zoom. Click any bar for details.</p>
+  <div id="detail" class="detail panel" aria-live="polite"><p class="note">Select an item on the timeline to see its details.</p></div>
+  <div id="src"></div>
+</main>
+<script src="assets/config.js"></script>
+<script src="assets/common.js"></script>
+<script>
+(function () {
+  "use strict";
+  var T = window.Thesis, el = T.el;
+  var LAYERS = [
+    ["Courses", "#6f93b8"], ["Thesis milestones", "#d4dee8"], ["Meetings", "#7fbfae"],
+    ["Agreements and data", "#a99bd1"], ["Conferences", "#e09f7a"], ["Deadlines", "#e2c06c"],
+    ["Achievements", "#9cc6e4"], ["Doctorate", "#8a96a3"], ["Log", "#5e6b78"]
+  ];
+  var COLOR = {}; LAYERS.forEach(function (l) { COLOR[l[0]] = l[1]; });
+  var DAY = 864e5, MIN_SPAN = 21 * DAY, MAX_SPAN = 7 * 365 * DAY;
+  var DOMAIN = [new Date(2026, 0, 1).getTime(), new Date(2031, 11, 31).getTime()];
+  var PRESETS = {
+    now: [new Date(2026, 8, 1), new Date(2027, 2, 31)],
+    lic: [new Date(2026, 0, 1), new Date(2028, 6, 1)],
+    all: [new Date(2026, 0, 1), new Date(2031, 11, 31)]
+  };
+  var view = { a: +PRESETS.lic[0], b: +PRESETS.lic[1] };
+  var on = {}; LAYERS.forEach(function (l) { on[l[0]] = true; });
+  try { var saved = JSON.parse(localStorage.getItem("tl-layers") || "null"); if (saved) Object.keys(saved).forEach(function (k) { if (k in on) on[k] = saved[k]; }); } catch (e) {}
+  var items = [], selected = null;
+  var svg = document.getElementById("tl"), stage = document.getElementById("stage");
+  var NS = "http://www.w3.org/2000/svg";
+  function s(tag, attrs, text) {
+    var n = document.createElementNS(NS, tag);
+    for (var k in attrs) n.setAttribute(k, attrs[k]);
+    if (text !== undefined) n.textContent = text;
+    return n;
+  }
+
+  // Layer chips
+  var layersEl = document.getElementById("layers");
+  function drawChips() {
+    layersEl.textContent = "";
+    LAYERS.forEach(function (l) {
+      if (!items.some(function (it) { return it.layer === l[0]; })) return;
+      var b = el("button", { type: "button", class: "chip", "aria-pressed": String(on[l[0]]), onclick: function () {
+        on[l[0]] = !on[l[0]]; b.setAttribute("aria-pressed", String(on[l[0]]));
+        try { localStorage.setItem("tl-layers", JSON.stringify(on)); } catch (e) {}
+        render();
+      } }, [el("i", { style: "background:" + l[1] }), l[0]]);
+      layersEl.appendChild(b);
+    });
+  }
+
+  function ticks(a, b, width) {
+    var span = b - a, out = [], d, major;
+    var start = new Date(a);
+    if (span > 3 * 365 * DAY) {
+      d = new Date(start.getFullYear(), 0, 1);
+      while (+d <= b) { out.push({ t: +d, label: String(d.getFullYear()), major: true }); d = new Date(d.getFullYear() + 1, 0, 1); }
+      // quarter minor ticks
+      var q = new Date(start.getFullYear(), 0, 1);
+      while (+q <= b) { if (q.getMonth() !== 0) out.push({ t: +q, label: "", major: false }); q = new Date(q.getFullYear(), q.getMonth() + 3, 1); }
+    } else if (span > 150 * DAY) {
+      var step = span > 700 * DAY ? 3 : (width < 560 ? 2 : 1);
+      d = new Date(start.getFullYear(), start.getMonth(), 1);
+      while (+d <= b) {
+        major = d.getMonth() === 0;
+        var show = d.getMonth() % step === 0;
+        out.push({ t: +d, label: show ? (major ? String(d.getFullYear()) : T.fmtMonth(d).slice(0, 3)) : "", major: major });
+        d = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+      }
+    } else {
+      d = new Date(start.getFullYear(), start.getMonth(), 1);
+      while (+d <= b) {
+        out.push({ t: +d, label: T.fmtMonth(d), major: true });
+        [8, 15, 22].forEach(function (day) { var w = new Date(d.getFullYear(), d.getMonth(), day); if (+w <= b && span < 100 * DAY) out.push({ t: +w, label: span < 60 * DAY ? String(day) : "", major: false }); });
+        d = new Date(d.getFullYear(), d.getMonth() + 1, 1);
+      }
+    }
+    return out;
+  }
+
+  function render() {
+    var W = stage.clientWidth || 800, LABEL_W = W < 560 ? 0 : 128, AXIS_H = 28, ROW_H = 26, LANE_PAD = 10;
+    var x0 = LABEL_W + 8, x1 = W - 12;
+    var sx = function (t) { return x0 + (t - view.a) / (view.b - view.a) * (x1 - x0); };
+    svg.textContent = "";
+    var defs = s("defs", {}); var cp = s("clipPath", { id: "plot" }); defs.appendChild(cp); svg.appendChild(defs);
+    var lanes = LAYERS.filter(function (l) { return on[l[0]] && items.some(function (it) { return it.layer === l[0]; }); });
+    var y = AXIS_H + 6, laneGeom = [];
+    var narrow = W < 560;
+    lanes.forEach(function (l) {
+      var its = items.filter(function (it) { return it.layer === l[0]; }).sort(function (p, q) { return p.a - q.a; });
+      var rowsEnd = [];
+      var placed = its.map(function (it) {
+        var px0 = sx(it.a), px1 = Math.max(sx(it.b), px0 + (it.point ? 0 : 3));
+        var lw = Math.min(it.title.length * 6.4 + 16, 360);
+        var inside = !it.point && (px1 - px0) > lw;
+        var ext = inside ? px1 : Math.max(px1, px0 + (it.point ? 10 : 0)) + lw;
+        if (ext < x0 || px0 > x1 + 4) return null;
+        var r = 0; while (rowsEnd[r] !== undefined && rowsEnd[r] > px0 - 4) r++;
+        rowsEnd[r] = ext;
+        return { it: it, r: r, px0: px0, px1: px1, inside: inside };
+      }).filter(Boolean);
+      var rows = Math.max(1, rowsEnd.length);
+      var top = y + (narrow ? 16 : 0);
+      laneGeom.push({ l: l, y: y, top: top, h: rows * ROW_H + LANE_PAD + (narrow ? 16 : 0), placed: placed });
+      y += rows * ROW_H + LANE_PAD + (narrow ? 16 : 0);
+    });
+    var H = Math.max(y + 8, 140);
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    svg.setAttribute("height", H);
+    cp.appendChild(s("rect", { x: x0, y: 0, width: x1 - x0, height: H }));
+
+    // grid + axis
+    var g = s("g", { "clip-path": "url(#plot)" }); svg.appendChild(g);
+    ticks(view.a, view.b, W).forEach(function (tk) {
+      var x = sx(tk.t); if (x < x0 - 1 || x > x1 + 1) return;
+      g.appendChild(s("line", { x1: x, x2: x, y1: AXIS_H - 6, y2: H, class: tk.major ? "tick-major" : "tick" }));
+      if (tk.label) g.appendChild(s("text", { x: x + 4, y: 16, class: "tick-label" }, tk.label));
+    });
+    // lanes
+    laneGeom.forEach(function (lg, i) {
+      if (i > 0) svg.appendChild(s("line", { x1: 0, x2: W, y1: lg.y - 4, y2: lg.y - 4, stroke: "#1b2733" }));
+      if (narrow) svg.appendChild(s("text", { x: x0, y: lg.y + 10, class: "lane-label" }, lg.l[0]));
+      else svg.appendChild(s("text", { x: 12, y: lg.y + 16, class: "lane-label" }, lg.l[0]));
+      lg.placed.forEach(function (p) {
+        var it = p.it, cy = lg.top + p.r * ROW_H, col = COLOR[it.layer];
+        var grp = s("g", { class: "item" + (it.past ? " past" : "") + (selected === it ? " sel" : ""), tabindex: "0", role: "button", "aria-label": it.title + ", " + T.fmtRange(it.da, it.db) });
+        if (it.point) {
+          var cx = p.px0, r = it.layer === "Log" ? 4 : 6.5;
+          if (it.layer === "Log") grp.appendChild(s("circle", { cx: cx, cy: cy + 10, r: r, fill: col, class: "bar" }));
+          else grp.appendChild(s("path", { d: "M" + cx + " " + (cy + 10 - r) + "l" + r + " " + r + "l" + (-r) + " " + r + "l" + (-r) + " " + (-r) + "z", fill: col, class: "bar" }));
+          grp.appendChild(s("text", { x: cx + r + 6, y: cy + 14, class: "lbl" }, it.title));
+        } else {
+          grp.appendChild(s("rect", { x: p.px0, y: cy + 2, width: Math.max(3, p.px1 - p.px0), height: ROW_H - 8, rx: 2, fill: col, "fill-opacity": .78, class: "bar" }));
+          var lbl = s("text", { x: p.inside ? p.px0 + 7 : p.px1 + 6, y: cy + 14, class: "lbl" }, it.title);
+          if (p.inside) lbl.setAttribute("fill", "#06111b");
+          grp.appendChild(lbl);
+        }
+        grp.addEventListener("click", function (ev) { if (moved) return; select(it); });
+        grp.addEventListener("keydown", function (ev) { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); select(it); } });
+        g.appendChild(grp);
+      });
+    });
+    // today
+    var tx = sx(+T.today());
+    if (tx >= x0 && tx <= x1) {
+      g.appendChild(s("line", { x1: tx, x2: tx, y1: AXIS_H - 6, y2: H, class: "today-line" }));
+      g.appendChild(s("text", { x: tx + 4, y: AXIS_H + 2, class: "today-label" }, "TODAY"));
+    }
+    if (!laneGeom.length) svg.appendChild(s("text", { x: W / 2, y: 80, "text-anchor": "middle", fill: "#9aa8b6" }, "Turn on a layer to see its items."));
+    document.querySelectorAll("[data-preset]").forEach(function (b) {
+      var p = PRESETS[b.dataset.preset]; b.setAttribute("aria-pressed", String(+p[0] === view.a && +p[1] === view.b));
+    });
+  }
+
+  function select(it) {
+    selected = it; render();
+    var d = document.getElementById("detail"); d.textContent = "";
+    var meta = el("div", { class: "meta" }, [
+      el("span", { class: "pill", style: "color:" + COLOR[it.layer], text: it.layer }),
+      el("span", { class: "mono", text: T.fmtRange(it.da, it.db) })
+    ]);
+    d.appendChild(meta);
+    d.appendChild(el("h3", { text: it.title }));
+    var e = it.e;
+    [e.notes, e.focus && ("Focus: " + e.focus), e.decisions && ("Decisions: " + e.decisions), e.next && ("Next steps: " + e.next), e.attendees && ("Attendees: " + e.attendees)]
+      .filter(Boolean).forEach(function (t) { d.appendChild(el("p", { text: t })); });
+    var u = T.safeUrl(e.link); if (u) d.appendChild(el("p", {}, [el("a", { href: u, target: "_blank", rel: "noopener", text: "Open link ↗" })]));
+  }
+
+  function drawDeadlines() {
+    var box = document.getElementById("deadlines"); box.textContent = "";
+    var now = +T.today();
+    var upcoming = items.filter(function (it) { return it.layer === "Deadlines" && it.a >= now - DAY && it.a - now <= 90 * DAY; })
+      .sort(function (p, q) { return p.a - q.a; });
+    upcoming.forEach(function (it) {
+      var days = Math.round((it.a - now) / DAY);
+      box.appendChild(el("div", { class: "dl" }, [el("b", { text: days <= 0 ? "Today" : "In " + days + " day" + (days === 1 ? "" : "s") }), it.title + " · " + T.fmtDate(it.da)]));
+    });
+    if (!upcoming.length) {
+      var next = items.filter(function (it) { return it.layer === "Deadlines" && it.a >= now; }).sort(function (p, q) { return p.a - q.a; })[0];
+      if (next) box.appendChild(el("div", { class: "dl" }, [el("b", { text: "Next deadline" }), next.title + " · " + T.fmtRange(next.da, next.db)]));
+    }
+  }
+
+  function setView(a, b) {
+    var span = Math.min(MAX_SPAN, Math.max(MIN_SPAN, b - a));
+    var mid = (a + b) / 2; a = mid - span / 2; b = mid + span / 2;
+    if (a < DOMAIN[0] - 120 * DAY) { b += DOMAIN[0] - 120 * DAY - a; a = DOMAIN[0] - 120 * DAY; }
+    if (b > DOMAIN[1] + 120 * DAY) { a -= b - DOMAIN[1] - 120 * DAY; b = DOMAIN[1] + 120 * DAY; }
+    view.a = a; view.b = b; render();
+  }
+  function zoom(f, cx) {
+    var W = stage.clientWidth, x0 = (W < 560 ? 0 : 128) + 8, x1 = W - 12;
+    var frac = cx === undefined ? .5 : Math.min(1, Math.max(0, (cx - x0) / (x1 - x0)));
+    var t = view.a + frac * (view.b - view.a), span = (view.b - view.a) * f;
+    if (span < MIN_SPAN || span > MAX_SPAN) span = Math.min(MAX_SPAN, Math.max(MIN_SPAN, span));
+    setView(t - frac * span, t + (1 - frac) * span);
+  }
+  document.getElementById("zin").onclick = function () { zoom(.6); };
+  document.getElementById("zout").onclick = function () { zoom(1 / .6); };
+  document.getElementById("left").onclick = function () { var d = (view.b - view.a) * .35; setView(view.a - d, view.b - d); };
+  document.getElementById("right").onclick = function () { var d = (view.b - view.a) * .35; setView(view.a + d, view.b + d); };
+  document.querySelectorAll("[data-preset]").forEach(function (b) { b.onclick = function () { var p = PRESETS[b.dataset.preset]; view.a = +p[0]; view.b = +p[1]; render(); }; });
+  stage.addEventListener("wheel", function (ev) {
+    if (!(ev.ctrlKey || ev.metaKey)) return;
+    ev.preventDefault();
+    var r = stage.getBoundingClientRect(); zoom(Math.exp(ev.deltaY * .002), ev.clientX - r.left);
+  }, { passive: false });
+
+  // drag to pan, pinch to zoom
+  var pts = {}, moved = false, last = null, pinch0 = null;
+  stage.addEventListener("pointerdown", function (ev) {
+    pts[ev.pointerId] = ev.clientX; moved = false; last = ev.clientX;
+    var ids = Object.keys(pts);
+    if (ids.length === 2) pinch0 = { d: Math.abs(pts[ids[0]] - pts[ids[1]]), a: view.a, b: view.b, c: (pts[ids[0]] + pts[ids[1]]) / 2 };
+  });
+  window.addEventListener("pointermove", function (ev) {
+    if (!(ev.pointerId in pts)) return;
+    pts[ev.pointerId] = ev.clientX;
+    var ids = Object.keys(pts), W = stage.clientWidth;
+    if (ids.length === 2 && pinch0) {
+      var d = Math.abs(pts[ids[0]] - pts[ids[1]]) || 1, f = pinch0.d / d;
+      var r = stage.getBoundingClientRect(), x0 = (W < 560 ? 0 : 128) + 8, x1 = W - 12;
+      var frac = Math.min(1, Math.max(0, (pinch0.c - r.left - x0) / (x1 - x0)));
+      var t = pinch0.a + frac * (pinch0.b - pinch0.a), span = (pinch0.b - pinch0.a) * f;
+      setView(t - frac * span, t + (1 - frac) * span); moved = true; return;
+    }
+    var dx = ev.clientX - last; if (Math.abs(dx) > 2) { moved = true; stage.classList.add("dragging"); }
+    if (moved) { var dt = dx / (W - 140) * (view.b - view.a); setView(view.a - dt, view.b - dt); last = ev.clientX; }
+  });
+  function up(ev) { delete pts[ev.pointerId]; pinch0 = null; stage.classList.remove("dragging"); setTimeout(function () { moved = false; }, 0); }
+  window.addEventListener("pointerup", up); window.addEventListener("pointercancel", up);
+  window.addEventListener("resize", function () { render(); });
+
+  render();
+  T.load().then(function (res) {
+    var now = +T.today();
+    res.entries.forEach(function (e) {
+      if (!e.date) return;
+      var layer = null;
+      if (e.type === "Timeline event") layer = COLOR[e.layer] ? e.layer : "Thesis milestones";
+      else if (e.type === "Meeting note") layer = "Meetings";
+      else if (e.type === "Research log" || e.type === "AI-use log") layer = "Log";
+      else return;
+      var a = +e.date, bEnd = e.end ? +e.end : a, point = !e.end || +e.end === a;
+      items.push({ e: e, layer: layer, title: e.title, a: a, b: point ? a : bEnd + DAY - 1, da: e.date, db: e.end, point: point, past: (point ? a : bEnd) < now });
+    });
+    drawChips(); drawDeadlines(); render();
+    T.sourceNote(document.getElementById("src"), res.sheetOk);
+  });
+})();
+</script>
+</body>
+</html>

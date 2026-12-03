@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Writing Tracker</title>
+<meta name="data-base" content="">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Source+Sans+3:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .summary { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+  .summary b { color: var(--text); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+  .card { display: flex; flex-direction: column; min-width: 0; overflow: hidden; }
+  .thumb { height: 92px; background: url("assets/dioceses.jpg") center / cover; position: relative; border-bottom: 1px solid var(--line-soft); }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .thumb .num { position: absolute; left: 12px; bottom: 8px; font: 500 11px var(--mono); letter-spacing: .1em; color: var(--muted); text-transform: uppercase; }
+  .body { padding: 12px 14px 14px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
+  .card h3 { font-family: var(--display); font-weight: 600; font-size: 20px; line-height: 1.15; margin: 0; text-wrap: balance; }
+  .steps { display: flex; gap: 3px; }
+  .steps i { height: 4px; flex: 1; background: var(--line-soft); border-radius: 2px; }
+  .steps i.on { background: var(--ice); }
+  .row { display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; }
+  .card p { margin: 0; font-size: 14px; color: var(--muted); }
+  .links { margin-top: auto; display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 14px; padding-top: 4px; }
+  details { font-size: 13px; color: var(--muted); }
+  details summary { cursor: pointer; color: var(--text); }
+  details ol { margin: 6px 0 0; padding-left: 18px; }
+  .advisor-head { margin: 0 0 12px; }
+  .advisor-head h2 { font-family: var(--display); font-weight: 600; font-size: 24px; margin: 0; }
+</style>
+</head>
+<body>
+<header class="wbar">
+  <div class="brand">
+    <img class="logo" src="assets/logo-light.png" alt="">
+    <div>
+      <p class="eyebrow" id="eyebrow">Licentiate thesis · Writing</p>
+      <h1 class="wt" id="wtitle">Writing tracker</h1>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="toolbar" id="toolbar">
+    <button type="button" id="v-all" aria-pressed="true">All sections</button>
+    <button type="button" id="v-adv" aria-pressed="false">Waiting on review</button>
+  </div>
+  <div id="summary" class="summary"></div>
+  <div id="grid" class="grid"><p class="empty">Loading sections…</p></div>
+  <div id="src"></div>
+</main>
+<script src="assets/config.js"></script>
+<script src="assets/common.js"></script>
+<script>
+(function () {
+  "use strict";
+  var T = window.Thesis, el = T.el, cfg = window.THESIS_CONFIG || {};
+  var ADV = cfg.advisorName || "Sr Helen";
+  var FLOW = ["Not started", "Drafting", "Sent to Sr Helen", "Reviewed by Sr Helen", "Returned with comments", "Comments addressed", "Final"];
+  var STATUS_COLOR = {
+    "Not started": "#6b7a89", "Drafting": "#9cc6e4", "Sent to Sr Helen": "#e2c06c", "Reviewed by Sr Helen": "#a99bd1",
+    "Returned with comments": "#e09f7a", "Comments addressed": "#7fbfae", "Additional expert input needed": "#e2c06c", "Final": "#d4dee8"
+  };
+  // Advisor view: ?view=advisor or #advisor (read-only list of what's waiting on Sr Helen)
+  var advisorOnly = /(^|[?&])view=advisor/.test(location.search) || location.hash === "#advisor";
+  var sections = [];
+
+  function build(entries) {
+    var by = {};
+    entries.filter(function (e) { return e.type === "Writing update" && e.section; })
+      .sort(function (a, b) { return (a.timestamp || a.date || 0) - (b.timestamp || b.date || 0); })
+      .forEach(function (e) { (by[e.section] = by[e.section] || []).push(e); });
+    var order = T.SECTIONS.slice();
+    Object.keys(by).forEach(function (k) { if (order.indexOf(k) === -1) order.push(k); });
+    sections = order.filter(function (k) { return by[k]; }).map(function (k, i) {
+      var hist = by[k], cur = hist[hist.length - 1];
+      var link = ""; var thumb = ""; var version = "";
+      for (var j = hist.length - 1; j >= 0; j--) {
+        if (!link && T.safeUrl(hist[j].link)) link = T.safeUrl(hist[j].link);
+        if (!thumb && T.safeUrl(hist[j].thumb)) thumb = T.safeUrl(hist[j].thumb);
+        if (!version && hist[j].version) version = hist[j].version;
+      }
+      return { name: k, n: i + 1, hist: hist, cur: cur, link: link, thumb: thumb, version: version };
+    });
+  }
+
+  function waiting(s) { return s.cur.status === "Sent to " + ADV || s.cur.status === "Sent to Sr Helen"; }
+
+  function render() {
+    var grid = document.getElementById("grid"); grid.textContent = "";
+    var list = advisorOnly ? sections.filter(waiting) : sections;
+    var sum = document.getElementById("summary"); sum.textContent = "";
+    var counts = {}; sections.forEach(function (s) { counts[s.cur.status] = (counts[s.cur.status] || 0) + 1; });
+    [["Sections", sections.length], ["Waiting on " + ADV, sections.filter(waiting).length], ["Drafting", counts["Drafting"] || 0], ["Comments addressed", counts["Comments addressed"] || 0], ["Final", counts["Final"] || 0]]
+      .forEach(function (p) { sum.appendChild(el("span", {}, [el("b", { text: String(p[1]) }), " " + p[0]])); });
+    if (!list.length) {
+      grid.appendChild(el("p", { class: "empty", text: advisorOnly ? "Nothing is waiting on " + ADV + " right now." : "No sections yet. Add a Writing update through the Thesis log form." }));
+      return;
+    }
+    list.forEach(function (s) {
+      var st = s.cur.status, idx = FLOW.indexOf(st);
+      var steps = el("div", { class: "steps", "aria-hidden": "true" });
+      FLOW.slice(1).forEach(function (f, i) { steps.appendChild(el("i", { class: idx > i ? "on" : "" })); });
+      var thumb = el("div", { class: "thumb" }, [s.thumb ? el("img", { src: s.thumb, alt: "", loading: "lazy" }) : null, el("span", { class: "num", text: "Section " + s.n })]);
+      var hist = el("details", {}, [el("summary", { text: "History (" + s.hist.length + ")" }), el("ol", {}, s.hist.slice().reverse().map(function (h) {
+        return el("li", { text: T.fmtDate(h.date) + " · " + h.status + (h.version ? " · " + h.version : "") + (h.notes ? " · " + h.notes : "") });
+      }))]);
+      var links = el("div", { class: "links" }, [
+        s.link ? el("a", { href: s.link, target: "_blank", rel: "noopener", text: "Open the draft ↗" }) : el("span", { class: "mono", text: "No draft linked yet" })
+      ]);
+      grid.appendChild(el("article", { class: "card panel fade" }, [
+        thumb,
+        el("div", { class: "body" }, [
+          el("h3", { text: s.name }),
+          el("div", { class: "row" }, [
+            el("span", { class: "pill", style: "color:" + (STATUS_COLOR[st] || "#9aa8b6"), text: st }),
+            s.version ? el("span", { class: "mono", text: s.version }) : null,
+            el("span", { class: "mono", text: "Updated " + T.fmtDate(s.cur.date) })
+          ]),
+          st === "Additional expert input needed" ? null : steps,
+          s.cur.notes ? el("p", { text: s.cur.notes }) : null,
+          hist, links
+        ])
+      ]));
+    });
+  }
+
+  function setMode(adv) {
+    advisorOnly = adv;
+    document.getElementById("v-all").setAttribute("aria-pressed", String(!adv));
+    document.getElementById("v-adv").setAttribute("aria-pressed", String(adv));
+    document.getElementById("wtitle").textContent = adv ? "Waiting on " + ADV : "Writing tracker";
+    document.getElementById("eyebrow").textContent = adv ? "Advisor view · Licentiate thesis" : "Licentiate thesis · Writing";
+    render();
+  }
+  document.getElementById("v-all").onclick = function () { setMode(false); };
+  document.getElementById("v-adv").onclick = function () { setMode(true); };
+  if (/(^|[?&])view=advisor/.test(location.search)) document.getElementById("toolbar").hidden = true;
+
+  T.load().then(function (res) { build(res.entries); setMode(advisorOnly); T.sourceNote(document.getElementById("src"), res.sheetOk); });
+})();
+</script>
+</body>
+</html>

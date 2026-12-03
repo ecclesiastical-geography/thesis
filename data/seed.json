@@ -1,0 +1,57 @@
+{
+  "note": "Starting entries. Anything added through the Thesis log Form is shown alongside these.",
+  "entries": [
+    {"type": "Timeline event", "layer": "Courses", "title": "Semester 1 courses", "date": "2026-02-01", "end": "2026-06-30"},
+    {"type": "Timeline event", "layer": "Courses", "title": "Semester 2 courses", "date": "2026-10-01", "end": "2027-01-31"},
+    {"type": "Timeline event", "layer": "Courses", "title": "Semester 3 courses", "date": "2027-02-01", "end": "2027-06-30"},
+    {"type": "Timeline event", "layer": "Courses", "title": "Semester 4: full draft and reviews", "date": "2027-10-01", "end": "2028-01-31"},
+
+    {"type": "Timeline event", "layer": "Thesis milestones", "title": "Settle the outline with Sr Helen", "date": "2026-10-01", "end": "2027-01-31"},
+    {"type": "Timeline event", "layer": "Thesis milestones", "title": "Start the library", "date": "2026-10-01", "end": "2027-01-31"},
+    {"type": "Timeline event", "layer": "Thesis milestones", "title": "Ontology classes tested on CatholicGeo", "date": "2027-02-01", "end": "2027-03-31"},
+    {"type": "Timeline event", "layer": "Thesis milestones", "title": "Canon law mapping", "date": "2027-04-01", "end": "2027-05-31"},
+    {"type": "Timeline event", "layer": "Thesis milestones", "title": "Sovereignty sources; refine the ontology", "date": "2027-07-01", "end": "2027-08-31"},
+    {"type": "Timeline event", "layer": "Thesis milestones", "title": "Draft core chapters", "date": "2027-09-01", "end": "2027-09-30"},
+
+    {"type": "Timeline event", "layer": "Meetings", "title": "Request meeting with the Holy See statistics office and Secretariat of State", "date": "2026-10-01", "end": "2027-01-31"},
+    {"type": "Timeline event", "layer": "Meetings", "title": "Meeting: thesis subjects and CatholicGeo update agreement", "date": "2027-01-01", "end": "2027-03-31"},
+
+    {"type": "Timeline event", "layer": "Agreements and data", "title": "Agreement terms drafted", "date": "2027-04-01", "end": "2027-05-31"},
+    {"type": "Timeline event", "layer": "Agreements and data", "title": "First agreed CatholicGeo update: Holy See statistics linked to geopolitical entities", "date": "2027-07-01", "end": "2027-08-31", "link": "https://leonum.catholic.edu/catholicgeo/"},
+
+    {"type": "Timeline event", "layer": "Deadlines", "title": "Update agreement with Holy See statistics signed", "date": "2027-06-30"},
+    {"type": "Timeline event", "layer": "Deadlines", "title": "Exams", "date": "2027-06-15", "end": "2027-06-30", "notes": "Dates to confirm with the Angelicum."},
+    {"type": "Timeline event", "layer": "Deadlines", "title": "Licentiate submission and defense", "date": "2028-03-01", "end": "2028-05-31", "notes": "Dates to confirm with the Angelicum."},
+
+    {"type": "Timeline event", "layer": "Conferences", "title": "UN Statistical Commission", "date": "2027-03-01", "end": "2027-03-12", "notes": "Dates provisional."},
+    {"type": "Timeline event", "layer": "Conferences", "title": "UN-GGIM (present)", "date": "2027-08-02", "end": "2027-08-13", "notes": "Dates provisional."},
+    {"type": "Timeline event", "layer": "Conferences", "title": "UN Statistical Commission", "date": "2028-03-01", "end": "2028-03-12", "notes": "Recurring each March. Dates provisional."},
+    {"type": "Timeline event", "layer": "Conferences", "title": "UN-GGIM", "date": "2028-08-01", "end": "2028-08-12", "notes": "Recurring each August. Dates provisional."},
+    {"type": "Timeline event", "layer": "Conferences", "title": "UN Statistical Commission", "date": "2029-03-01", "end": "2029-03-12", "notes": "Dates provisional."},
+    {"type": "Timeline event", "layer": "Conferences", "title": "UN-GGIM", "date": "2029-08-01", "end": "2029-08-12", "notes": "Dates provisional."},
+    {"type": "Timeline event", "layer": "Conferences", "title": "UN Statistical Commission", "date": "2030-03-01", "end": "2030-03-12", "notes": "Dates provisional."},
+    {"type": "Timeline event", "layer": "Conferences", "title": "UN-GGIM", "date": "2030-08-01", "end": "2030-08-12", "notes": "Dates provisional."},
+    {"type": "Timeline event", "layer": "Conferences", "title": "UN Statistical Commission", "date": "2031-03-01", "end": "2031-03-12", "notes": "Dates provisional."},
+
+    {"type": "Timeline event", "layer": "Achievements", "title": "Atlas of Laudato Si': first official launch of ecclesiastical jurisdiction maps from the Holy See", "date": "2026-10-01", "end": "2027-01-31", "notes": "Print map made for the Secretariat of State, the Dicastery for Promoting Integral Human Development, and Pope Leo XIV."},
+    {"type": "Timeline event", "layer": "Achievements", "title": "GeoHub for integral development: data repository and source for the Atlas", "date": "2026-10-01", "end": "2027-01-31"},
+
+    {"type": "Timeline event", "layer": "Doctorate", "title": "Doctorate year 1: proposal and literature review", "date": "2028-09-01", "end": "2029-08-31"},
+    {"type": "Timeline event", "layer": "Doctorate", "title": "Doctorate year 2: the treatise", "date": "2029-09-01", "end": "2030-08-31"},
+    {"type": "Timeline event", "layer": "Doctorate", "title": "Doctorate year 3: finish and defend", "date": "2030-09-01", "end": "2031-06-30"},
+
+    {"type": "Writing update", "section": "Thesis outline", "status": "Drafting", "title": "Licentiate thesis outline", "date": "2026-12-03", "notes": "Settling the outline with Sr Helen this semester."},
+    {"type": "Writing update", "section": "Information science and ontology background", "status": "Not started", "title": "Information science and ontology background", "date": "2026-12-03"},
+    {"type": "Writing update", "section": "Upper-level ontology of ecclesiastical geography", "status": "Not started", "title": "Upper-level ontology of ecclesiastical geography", "date": "2026-12-03"},
+    {"type": "Writing update", "section": "Canon law definitions and jurisdictional data", "status": "Not started", "title": "Canon law definitions and jurisdictional data", "date": "2026-12-03"},
+    {"type": "Writing update", "section": "Statehood and sovereignty", "status": "Not started", "title": "Statehood and sovereignty", "date": "2026-12-03"},
+    {"type": "Writing update", "section": "Holy See statistics and geopolitical entities", "status": "Not started", "title": "Holy See statistics and geopolitical entities", "date": "2026-12-03"},
+    {"type": "Writing update", "section": "Related work: CDCF, Ontokit, Catholic semantic canon", "status": "Not started", "title": "Related work: CDCF, Ontokit, Catholic semantic canon", "date": "2026-12-03"},
+
+    {"type": "Library item", "rtype": "Unpublished document", "authors": "Burhans, M.", "year": "2025", "title": "Establishing a new domain: Ecclesiastical geography", "desc": "Research statement", "container": "Pontificia Università San Tommaso", "ties": ["Thesis outline", "Introduction"], "tiesNote": "States the aims of the licentiate and doctoral work.", "date": "2025-11-23"},
+    {"type": "Library item", "rtype": "Unpublished document", "authors": "Burhans, M.", "year": "2020", "title": "Vatican Cartography Institute", "desc": "Private proposal document", "ties": ["Introduction", "Holy See statistics and geopolitical entities"], "tiesNote": "Earlier writing the research statement was adapted from.", "date": "2020-01-01"},
+    {"type": "Library item", "rtype": "Presentation", "authors": "Burhans, M.", "year": "2025, April", "title": "Integrating the spiritual and the spatial: A framework for implementing Laudato Si'", "container": "Oxford University, Campion Hall", "ties": ["Introduction"], "tiesNote": "Earlier writing the research statement was adapted from.", "date": "2025-04-01"},
+    {"type": "Library item", "rtype": "Web page", "authors": "Vatican Museums", "year": "", "title": "The map gallery", "container": "Vatican Museums", "link": "https://vatican.museum/the-museum/the-map-gallery", "notes": "Retrieved November 24, 2025", "ties": ["Doctoral literature review"], "tiesNote": "Danti's Galleria delle Carte Geografiche: the space side of the space-time connection.", "date": "2025-11-24"},
+    {"type": "Library item", "rtype": "Dataset", "authors": "", "year": "", "title": "CatholicGeo", "container": "The Catholic University of America", "link": "https://leonum.catholic.edu/catholicgeo/", "ties": ["Upper-level ontology of ecclesiastical geography", "Holy See statistics and geopolitical entities"], "tiesNote": "The global ecclesiastical jurisdiction dataset the ontology classes are tested on.", "date": "2026-12-03"}
+  ]
+}

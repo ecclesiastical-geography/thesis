@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Research Log</title>
+<meta name="data-base" content="">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Source+Sans+3:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .entries { display: flex; flex-direction: column; }
+  .entry { display: grid; grid-template-columns: 112px minmax(0, 1fr); gap: 4px 18px; padding: 14px 0; border-top: 1px solid var(--line-soft); }
+  .entry:last-child { border-bottom: 1px solid var(--line-soft); }
+  .entry .when { font: 12px var(--mono); color: var(--muted); padding-top: 4px; font-variant-numeric: tabular-nums; }
+  .entry h3 { font-family: var(--display); font-weight: 600; font-size: 20px; line-height: 1.2; margin: 0 0 4px; }
+  .entry p { margin: 4px 0 0; max-width: 72ch; }
+  .entry dl { margin: 6px 0 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; font-size: 14px; }
+  .entry dt { font: 500 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; color: var(--faint); padding-top: 3px; }
+  .entry dd { margin: 0; }
+  .counts { font: 12px var(--mono); color: var(--muted); }
+  @media (max-width: 520px) { .entry { grid-template-columns: minmax(0, 1fr); } .entry .when { padding-top: 0; } }
+</style>
+</head>
+<body>
+<header class="wbar">
+  <div class="brand">
+    <img class="logo" src="assets/logo-light.png" alt="">
+    <div>
+      <p class="eyebrow">Ecclesiastical geography · Working record</p>
+      <h1 class="wt">Research log</h1>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="toolbar" role="tablist" aria-label="Log type">
+    <button type="button" role="tab" data-t="Research log" id="t-research">Reading and research</button>
+    <button type="button" role="tab" data-t="AI-use log" id="t-ai">AI use</button>
+    <button type="button" role="tab" data-t="Meeting note" id="t-meet">Meetings and decisions</button>
+  </div>
+  <div class="toolbar">
+    <input type="search" id="q" placeholder="Search the log" aria-label="Search the log">
+    <span class="counts" id="counts"></span>
+  </div>
+  <div id="list" class="entries"><p class="empty">Loading…</p></div>
+  <div id="src"></div>
+</main>
+<script src="assets/config.js"></script>
+<script src="assets/common.js"></script>
+<script>
+(function () {
+  "use strict";
+  var T = window.Thesis, el = T.el;
+  var tab = "Research log", all = [];
+  try { tab = localStorage.getItem("log-tab") || tab; } catch (e) {}
+  if (location.hash === "#ai") tab = "AI-use log";
+  if (location.hash === "#meetings") tab = "Meeting note";
+  var EMPTY = {
+    "Research log": "No reading or research entries yet. Add one through the Thesis log form.",
+    "AI-use log": "No AI-use entries yet. Each entry records the tool, what it was used for, and how the output was checked.",
+    "Meeting note": "No meeting notes yet. Advisor meetings and their decisions will be listed here and on the timeline."
+  };
+
+  function fields(e) {
+    if (e.type === "AI-use log") return [["Tool", e.tool], ["Used for", e.purpose], ["Checked by", e.checked]];
+    if (e.type === "Meeting note") return [["Attendees", e.attendees], ["Decisions", e.decisions], ["Next steps", e.next]];
+    return [["Focus", e.focus]];
+  }
+
+  function render() {
+    document.querySelectorAll("[data-t]").forEach(function (b) { b.setAttribute("aria-selected", String(b.dataset.t === tab)); b.setAttribute("aria-pressed", String(b.dataset.t === tab)); });
+    var q = document.getElementById("q").value.trim().toLowerCase();
+    var list = all.filter(function (e) { return e.type === tab; })
+      .filter(function (e) { return !q || JSON.stringify([e.title, e.notes, e.focus, e.tool, e.purpose, e.checked, e.decisions, e.next, e.attendees]).toLowerCase().indexOf(q) !== -1; })
+      .sort(function (a, b) { return (b.date || 0) - (a.date || 0); });
+    var box = document.getElementById("list"); box.textContent = "";
+    document.getElementById("counts").textContent = list.length + (list.length === 1 ? " entry" : " entries");
+    if (!list.length) { box.appendChild(el("p", { class: "empty", text: q ? "Nothing matches that search." : EMPTY[tab] })); return; }
+    list.forEach(function (e) {
+      var dl = el("dl");
+      fields(e).forEach(function (f) { if (f[1]) { dl.appendChild(el("dt", { text: f[0] })); dl.appendChild(el("dd", { text: f[1] })); } });
+      var u = T.safeUrl(e.link);
+      box.appendChild(el("article", { class: "entry fade" }, [
+        el("div", { class: "when", text: T.fmtDate(e.date) }),
+        el("div", {}, [
+          el("h3", { text: e.title }),
+          e.notes ? el("p", { text: e.notes }) : null,
+          dl.childNodes.length ? dl : null,
+          u ? el("p", {}, [el("a", { href: u, target: "_blank", rel: "noopener", text: "Open link ↗" })]) : null
+        ])
+      ]));
+    });
+  }
+  document.querySelectorAll("[data-t]").forEach(function (b) { b.onclick = function () { tab = b.dataset.t; try { localStorage.setItem("log-tab", tab); } catch (e) {} render(); }; });
+  document.getElementById("q").addEventListener("input", render);
+  render();
+  T.load().then(function (res) { all = res.entries; render(); T.sourceNote(document.getElementById("src"), res.sheetOk); });
+})();
+</script>
+</body>
+</html>

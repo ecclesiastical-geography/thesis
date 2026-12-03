@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Thesis Library</title>
+<meta name="data-base" content="">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600&family=Source+Sans+3:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .refs { list-style: none; margin: 0; padding: 0; }
+  .ref { padding: 14px 0; border-top: 1px solid var(--line-soft); display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; }
+  .ref:last-child { border-bottom: 1px solid var(--line-soft); }
+  .apa { padding-left: 2em; text-indent: -2em; font-size: 15.5px; line-height: 1.55; overflow-wrap: anywhere; }
+  .apa em { font-style: italic; }
+  .ties { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; padding-left: 2em; }
+  .tie { font: 11px var(--mono); color: var(--muted); border: 1px solid var(--line); border-radius: 99px; padding: 3px 8px; }
+  .why { font-size: 13.5px; color: var(--muted); margin: 6px 0 0; padding-left: 2em; }
+  .acts { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; font-size: 13px; }
+  .acts a { white-space: nowrap; }
+  .counts { font: 12px var(--mono); color: var(--muted); }
+  .exp { margin-top: 12px; padding: 12px; }
+  .exp textarea { width: 100%; min-height: 160px; font: 12px/1.45 var(--mono); color: var(--text); background: rgba(0,0,0,.4); border: 1px solid var(--line); border-radius: 3px; padding: 10px; resize: vertical; }
+  .exp .row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+  @media (max-width: 560px) { .ref { grid-template-columns: minmax(0, 1fr); } .acts { flex-direction: row; align-items: center; padding-left: 2em; } }
+</style>
+</head>
+<body>
+<header class="wbar">
+  <div class="brand">
+    <img class="logo" src="assets/logo-light.png" alt="">
+    <div>
+      <p class="eyebrow">Ecclesiastical geography · References (APA 7)</p>
+      <h1 class="wt">Library and bibliography</h1>
+    </div>
+  </div>
+</header>
+<main class="wrap">
+  <div class="toolbar">
+    <input type="search" id="q" placeholder="Search authors, titles, notes" aria-label="Search the library">
+    <select id="sec" aria-label="Filter by thesis section"><option value="">All thesis sections</option></select>
+    <select id="typ" aria-label="Filter by resource type"><option value="">All types</option></select>
+  </div>
+  <div class="toolbar">
+    <span class="counts" id="counts"></span>
+    <span class="sp"></span>
+    <button type="button" id="b-apa">Copy APA list</button>
+    <button type="button" id="b-bib">BibTeX</button>
+    <button type="button" id="b-ris">RIS for Zotero</button>
+  </div>
+  <div id="exp" class="exp panel" hidden>
+    <div class="row"><strong id="exp-title"></strong><span class="sp"></span><button type="button" id="exp-dl">Download file</button><button type="button" id="exp-copy">Copy</button><button type="button" id="exp-close">Close</button></div>
+    <textarea id="exp-text" readonly aria-label="Export text"></textarea>
+    <p class="note" id="exp-note">Zotero: File › Import from Clipboard after copying, or import the downloaded file.</p>
+  </div>
+  <ol id="list" class="refs"><li class="empty">Loading…</li></ol>
+  <div id="src"></div>
+</main>
+<script src="assets/config.js"></script>
+<script src="assets/common.js"></script>
+<script>
+(function () {
+  "use strict";
+  var T = window.Thesis, el = T.el;
+  var items = [];
+
+  function splitAuthors(s) { return String(s || "").split(";").map(function (a) { return a.trim(); }).filter(Boolean); }
+  function apaAuthors(list) {
+    if (!list.length) return "";
+    if (list.length === 1) return list[0];
+    if (list.length === 2) return list[0] + ", & " + list[1];
+    if (list.length <= 20) return list.slice(0, -1).join(", ") + ", & " + list[list.length - 1];
+    return list.slice(0, 19).join(", ") + ", . . . " + list[list.length - 1];
+  }
+  function endDot(s) { s = String(s).trim(); return /[.?!]$/.test(s) ? s : s + "."; }
+  function doiUrl(d) { d = String(d || "").trim(); if (!d) return ""; return /^https?:/i.test(d) ? d : "https://doi.org/" + d.replace(/^doi:\s*/i, ""); }
+  var ITALIC_TITLE = { "Book": 1, "Report": 1, "Web page": 1, "Dataset": 1, "Presentation": 1, "Unpublished document": 1, "Church document": 1, "Thesis": 1 };
+
+  // Returns an array of [text, italic] runs so the page can render italics without building HTML strings.
+  function apa(e) {
+    var runs = [], au = apaAuthors(splitAuthors(e.authors));
+    var year = "(" + (e.year ? e.year : "n.d.") + ").";
+    var title = String(e.title || "").trim();
+    var desc = e.desc ? " [" + e.desc + "]" : (e.rtype === "Dataset" ? " [Data set]" : "");
+    var italicTitle = !!ITALIC_TITLE[e.rtype];
+    if (au) runs.push([endDot(au) + " " + year + " ", false]);
+    if (italicTitle) {
+      if (!au) { runs.push([title, true]); runs.push([desc + ". " + year + " ", false]); }
+      else { runs.push([title, true]); runs.push([desc + ". ", false]); }
+    } else {
+      if (!au) runs.push([endDot(title + desc) + " " + year + " ", false]);
+      else runs.push([endDot(title + desc) + " ", false]);
+    }
+    if (e.rtype === "Journal article" && e.container) {
+      var m = String(e.locator || "").match(/^\s*(\d+)?\s*(\(([^)]*)\))?\s*,?\s*(.*)$/) || [];
+      runs.push([e.container + (m[1] ? ", " : ""), true]);
+      if (m[1]) runs.push([m[1], true]);
+      runs.push([(m[2] ? m[2] : "") + (m[4] ? ", " + m[4] : "") + ". ", false]);
+    } else if (e.rtype === "Book chapter" && e.container) {
+      runs.push(["In ", false]); runs.push([e.container, true]);
+      runs.push([(e.locator ? " (pp. " + e.locator + ")" : "") + ". ", false]);
+    } else if (e.container && !(e.rtype === "Web page" && e.container === e.authors)) {
+      runs.push([endDot(e.container) + " ", false]);
+    }
+    if (e.rtype === "Web page" && /^Retrieved/i.test(e.notes || "") && T.safeUrl(e.link)) runs.push([e.notes.replace(/[.,]\s*$/, "") + ", from ", false]);
+    var u = doiUrl(e.doi) || T.safeUrl(e.link);
+    if (u) runs.push([u, false]);
+    return runs;
+  }
+  function apaText(e) { return apa(e).map(function (r) { return r[0]; }).join("").trim(); }
+  function sortKey(e) { return (splitAuthors(e.authors)[0] || e.title || "").replace(/^(the|a|an)\s+/i, "").toLowerCase() + (e.year || "9999"); }
+
+  function bibKey(e, used) {
+    var first = (splitAuthors(e.authors)[0] || e.title || "anon").split(",")[0].replace(/[^A-Za-z]/g, "").toLowerCase() || "anon";
+    var word = String(e.title || "").replace(/^(the|a|an)\s+/i, "").split(/\s+/)[0].replace(/[^A-Za-z]/g, "").toLowerCase();
+    var k = first + (String(e.year).match(/\d{4}/) || ["nd"])[0] + word, base = k, i = 1;
+    while (used[k]) k = base + String.fromCharCode(97 + i++);
+    used[k] = 1; return k;
+  }
+  function tex(s) { return String(s || "").replace(/[{}\\]/g, "").replace(/([&%$#_])/g, "\\$1"); }
+  function bibtex(list) {
+    var TYPE = { "Book": "book", "Journal article": "article", "Book chapter": "incollection", "Report": "techreport", "Thesis": "phdthesis", "Unpublished document": "unpublished" };
+    var used = {};
+    return list.map(function (e) {
+      var f = [], au = splitAuthors(e.authors);
+      if (au.length) f.push(["author", au.map(function (a) { return /,/.test(a) ? a : "{" + a + "}"; }).join(" and ")]);
+      f.push(["title", e.title]);
+      var y = (String(e.year).match(/\d{4}/) || [])[0]; if (y) f.push(["year", y]);
+      if (e.container) f.push([e.rtype === "Journal article" ? "journal" : e.rtype === "Book chapter" ? "booktitle" : (e.rtype === "Report" ? "institution" : e.rtype === "Book" ? "publisher" : "howpublished"), e.container]);
+      if (e.locator) f.push(["note", e.locator]);
+      if (e.doi) f.push(["doi", String(e.doi).replace(/^https?:\/\/(dx\.)?doi\.org\//i, "")]);
+      if (T.safeUrl(e.link)) f.push(["url", T.safeUrl(e.link)]);
+      if (e.desc) f.push(["type", e.desc]);
+      return "@" + (TYPE[e.rtype] || "misc") + "{" + bibKey(e, used) + ",\n" + f.map(function (p) {
+        var v = p[0] === "url" || p[0] === "doi" ? p[1] : p[0] === "title" ? "{" + tex(e.title) + "}" : p[0] === "author" ? p[1] : tex(p[1]);
+        return "  " + p[0] + " = {" + v + "}";
+      }).join(",\n") + "\n}";
+    }).join("\n\n") + "\n";
+  }
+  function ris(list) {
+    var TY = { "Book": "BOOK", "Journal article": "JOUR", "Book chapter": "CHAP", "Report": "RPRT", "Web page": "ELEC", "Dataset": "DATA", "Presentation": "SLIDE", "Unpublished document": "UNPB", "Church document": "GOVDOC", "Thesis": "THES" };
+    return list.map(function (e) {
+      var L = ["TY  - " + (TY[e.rtype] || "GEN")];
+      splitAuthors(e.authors).forEach(function (a) { L.push("AU  - " + a); });
+      L.push("TI  - " + e.title);
+      var y = (String(e.year).match(/\d{4}/) || [])[0]; if (y) L.push("PY  - " + y);
+      if (e.container) L.push((e.rtype === "Journal article" ? "JO" : e.rtype === "Book chapter" ? "T2" : "PB") + "  - " + e.container);
+      var m = String(e.locator || "").match(/^\s*(\d+)?\s*(?:\(([^)]*)\))?\s*,?\s*(\d+)?\s*[-–]?\s*(\d+)?/);
+      if (m) { if (m[1]) L.push("VL  - " + m[1]); if (m[2]) L.push("IS  - " + m[2]); if (m[3]) L.push("SP  - " + m[3]); if (m[4]) L.push("EP  - " + m[4]); }
+      if (e.doi) L.push("DO  - " + String(e.doi).replace(/^https?:\/\/(dx\.)?doi\.org\//i, ""));
+      if (T.safeUrl(e.link)) L.push("UR  - " + T.safeUrl(e.link));
+      if (e.tiesNote) L.push("N1  - " + e.tiesNote);
+      if (e.ties && e.ties.length) e.ties.forEach(function (t) { L.push("KW  - " + t); });
+      L.push("ER  - ");
+      return L.join("\r\n");
+    }).join("\r\n\r\n") + "\r\n";
+  }
+
+  function filtered() {
+    var q = document.getElementById("q").value.trim().toLowerCase(), sec = document.getElementById("sec").value, typ = document.getElementById("typ").value;
+    return items.filter(function (e) {
+      if (sec && (e.ties || []).indexOf(sec) === -1) return false;
+      if (typ && e.rtype !== typ) return false;
+      return !q || (apaText(e) + " " + (e.tiesNote || "") + " " + (e.notes || "")).toLowerCase().indexOf(q) !== -1;
+    });
+  }
+
+  function render() {
+    var list = filtered(), box = document.getElementById("list"); box.textContent = "";
+    document.getElementById("counts").textContent = list.length + " of " + items.length + " references";
+    if (!list.length) { box.appendChild(el("li", { class: "empty", text: items.length ? "Nothing matches these filters." : "No references yet. Add a Library item through the Thesis log form." })); return; }
+    list.forEach(function (e) {
+      var p = el("p", { class: "apa" });
+      apa(e).forEach(function (r) {
+        if (/^https:\/\//.test(r[0])) p.appendChild(el("a", { href: r[0], target: "_blank", rel: "noopener", text: r[0] }));
+        else p.appendChild(r[1] ? el("em", { text: r[0] }) : document.createTextNode(r[0]));
+      });
+      p.style.margin = "0";
+      var u = T.safeUrl(e.link);
+      var acts = el("div", { class: "acts" }, [
+        u && /\.pdf($|\?)|drive\.google\.com/i.test(u) ? el("a", { href: u, target: "_blank", rel: "noopener", text: "Download ↓" }) : (u ? el("a", { href: u, target: "_blank", rel: "noopener", text: "Open ↗" }) : null),
+        el("span", { class: "mono", text: e.rtype || "" })
+      ]);
+      box.appendChild(el("li", { class: "ref fade" }, [
+        el("div", {}, [p,
+          e.tiesNote ? el("p", { class: "why", text: e.tiesNote }) : null,
+          e.ties && e.ties.length ? el("div", { class: "ties" }, e.ties.map(function (t) { return el("span", { class: "tie", text: t }); })) : null
+        ]),
+        acts
+      ]));
+    });
+  }
+
+  // Export panel (text area fallback, since some embeds block downloads or the clipboard)
+  var exp = { name: "", text: "", mime: "" };
+  function openExport(title, name, text, mime) {
+    exp = { name: name, text: text, mime: mime };
+    document.getElementById("exp-title").textContent = title;
+    document.getElementById("exp-text").value = text;
+    document.getElementById("exp").hidden = false;
+  }
+  function copy(text, btn) {
+    var done = function () { var o = btn.textContent; btn.textContent = "Copied"; setTimeout(function () { btn.textContent = o; }, 1500); };
+    var fallback = function () { var ta = document.getElementById("exp-text"); if (!ta.value) openExport("APA list", "references.txt", text, "text/plain"); ta.focus(); ta.select(); try { document.execCommand("copy"); done(); } catch (e) {} };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(done, fallback); else fallback();
+  }
+  document.getElementById("b-apa").onclick = function (ev) {
+    var t = filtered().map(apaText).join("\n\n");
+    openExport("APA 7 reference list", "references-apa.txt", t, "text/plain"); copy(t, ev.currentTarget);
+  };
+  document.getElementById("b-bib").onclick = function () { openExport("BibTeX", "ecclesiastical-geography.bib", bibtex(filtered()), "application/x-bibtex"); };
+  document.getElementById("b-ris").onclick = function () { openExport("RIS (Zotero, Mendeley, EndNote)", "ecclesiastical-geography.ris", ris(filtered()), "application/x-research-info-systems"); };
+  document.getElementById("exp-dl").onclick = function () { T.download(exp.name, exp.text, exp.mime); };
+  document.getElementById("exp-copy").onclick = function (ev) { copy(exp.text, ev.currentTarget); };
+  document.getElementById("exp-close").onclick = function () { document.getElementById("exp").hidden = true; };
+  ["q", "sec", "typ"].forEach(function (id) { document.getElementById(id).addEventListener("input", render); });
+
+  T.load().then(function (res) {
+    items = res.entries.filter(function (e) { return e.type === "Library item"; }).sort(function (a, b) { return sortKey(a) < sortKey(b) ? -1 : 1; });
+    var secs = {}, types = {};
+    items.forEach(function (e) { (e.ties || []).forEach(function (t) { secs[t] = 1; }); if (e.rtype) types[e.rtype] = 1; });
+    T.SECTIONS.concat(Object.keys(secs)).filter(function (s, i, a) { return secs[s] && a.indexOf(s) === i; }).forEach(function (s) { document.getElementById("sec").appendChild(el("option", { value: s, text: s })); });
+    Object.keys(types).sort().forEach(function (s) { document.getElementById("typ").appendChild(el("option", { value: s, text: s })); });
+    render(); T.sourceNote(document.getElementById("src"), res.sheetOk);
+  });
+})();
+</script>
+</body>
+</html>
